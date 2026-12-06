@@ -1,7 +1,5 @@
 #include "tou.h"
 
-#include <initializer_list>
-
 namespace tou {
 
 namespace {
@@ -34,16 +32,9 @@ struct Date {
     int day;
 };
 
-Date addDays(Date d, int delta) {
-    d.day += delta;
-    if (d.day < 1) {
-        if (--d.month < 1) {
-            d.month = 12;
-            --d.year;
-        }
-        d.day += daysInMonth(d.year, d.month);
-    } else if (d.day > daysInMonth(d.year, d.month)) {
-        d.day -= daysInMonth(d.year, d.month);
+Date nextDay(Date d) {
+    if (++d.day > daysInMonth(d.year, d.month)) {
+        d.day = 1;
         if (++d.month > 12) {
             d.month = 1;
             ++d.year;
@@ -52,13 +43,10 @@ Date addDays(Date d, int delta) {
     return d;
 }
 
-// A fixed-date holiday moves to Friday when it falls on a Saturday and to
-// Monday when it falls on a Sunday (as python-holidays' observed=True does).
+// SDG&E (Electric Rule 1) observes a holiday that falls on a Sunday on the
+// following Monday. A Saturday holiday is not moved (no Friday observance).
 Date observed(Date d) {
-    const int wd = weekday(d.year, d.month, d.day);
-    if (wd == kSaturday) return addDays(d, -1);
-    if (wd == kSunday) return addDays(d, 1);
-    return d;
+    return weekday(d.year, d.month, d.day) == kSunday ? nextDay(d) : d;
 }
 
 bool sameDate(Date a, Date b) { return a.year == b.year && a.month == b.month && a.day == b.day; }
@@ -66,11 +54,8 @@ bool sameDate(Date a, Date b) { return a.year == b.year && a.month == b.month &&
 bool isFixedHoliday(Date d) {
     static const int kFixed[][2] = {{1, 1}, {7, 4}, {11, 11}, {12, 25}};
     for (const auto& md : kFixed) {
-        // Next year's New Year's Day can be observed on this year's Dec 31.
-        for (int year : {d.year, d.year + 1}) {
-            const Date actual{year, md[0], md[1]};
-            if (sameDate(actual, d) || sameDate(observed(actual), d)) return true;
-        }
+        const Date actual{d.year, md[0], md[1]};
+        if (sameDate(actual, d) || sameDate(observed(actual), d)) return true;
     }
     return false;
 }

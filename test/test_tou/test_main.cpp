@@ -46,6 +46,20 @@ static void test_holidays_match_python_schedule() {
     TEST_ASSERT_EQUAL(sizeof kExpectedHolidays / sizeof kExpectedHolidays[0], found);
 }
 
+// SDG&E moves a Sunday holiday to Monday but leaves a Saturday one in place
+// (the federal rule would move it to Friday).
+static void test_saturday_holiday_is_not_moved_to_friday() {
+    TEST_ASSERT_FALSE(tou::isHoliday(2026, 7, 3));    // Fri; July 4 is a Saturday
+    TEST_ASSERT_FALSE(tou::isHoliday(2027, 12, 24));  // Fri; Christmas is a Saturday
+    TEST_ASSERT_FALSE(tou::isHoliday(2027, 12, 31));  // Fri; Jan 1 2028 is a Saturday
+    TEST_ASSERT_TRUE(periodAt({2026, 7, 3, 8}) == Period::OffPeak);
+}
+
+static void test_sunday_holiday_moves_to_monday() {
+    TEST_ASSERT_TRUE(tou::isHoliday(2027, 7, 5));  // Mon; July 4 is a Sunday
+    TEST_ASSERT_TRUE(periodAt({2027, 7, 5, 8}) == Period::SuperOffPeak);
+}
+
 static void test_weekday_periods() {
     // Monday 2026-11-30.
     TEST_ASSERT_TRUE(periodAt({2026, 11, 30, 0}) == Period::SuperOffPeak);
@@ -75,6 +89,8 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(test_weekday_known_dates);
     RUN_TEST(test_holidays_match_python_schedule);
+    RUN_TEST(test_saturday_holiday_is_not_moved_to_friday);
+    RUN_TEST(test_sunday_holiday_moves_to_monday);
     RUN_TEST(test_weekday_periods);
     RUN_TEST(test_weekend_and_holiday_periods);
     return UNITY_END();
