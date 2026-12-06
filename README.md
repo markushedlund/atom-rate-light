@@ -48,8 +48,8 @@ pio test -e native            # rate/holiday, glyph and color tests on the host
 - **Calibrating colors by eye:** `pio run -e calibrate -t upload` shows red | amber | green
   columns. Send `a R G B`, `r R G B`, `g R G B` or `l N` (level 1–20) over serial at
   115200 to retune live.
-- **Holidays:** `lib/tou/` computes them (fixed dates move to Friday/Monday when they fall
-  on a weekend). `uv run tools/gen_holidays.py` regenerates
+- **Holidays:** `lib/tou/` computes them. Per SDG&E's Electric Rule 1, a holiday on a
+  Sunday is observed the following Monday; one on a Saturday is not moved to Friday. `uv run tools/gen_holidays.py` regenerates
   `test/test_tou/expected_holidays.h` from [python-holidays](https://github.com/vacanza/holidays);
   the native test checks every day from 2024 to 2040 against it.
 
